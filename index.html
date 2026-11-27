@@ -20,7 +20,7 @@ button:disabled{opacity:.5;cursor:default}
 .wrap{max-width:900px;margin:0 auto;padding:0 20px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px}
 .muted{color:var(--muted);font-size:14px}
-.err{color:var(--danger);min-height:24px;font-size:14px}
+.err{color:var(--danger);min-height:24px;font-size:14px;white-space:pre-line}
 #login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
 #login .card{width:100%;max-width:420px;display:flex;flex-direction:column;gap:14px}
 h1{margin:0;font-size:28px;font-weight:800}
@@ -475,9 +475,13 @@ async function vDiagnose() {
 }
 $('#vJoin').addEventListener('click', async () => {
   $('#voiceErr').textContent = '';
+  let perm = 'غير معروف';
+  try { if (navigator.permissions) perm = (await navigator.permissions.query({ name: 'microphone' })).state; } catch (e) {}
+  const info = '\n[تفاصيل تقنية] العنوان: ' + location.origin + ' | حالة الإذن: ' + perm;
   const d = await vDiagnose();
-  if (d) { $('#voiceErr').textContent = d; return; }
-  guard(vStart, '#voiceErr');
+  if (d) { $('#voiceErr').textContent = d + info; return; }
+  try { await vStart(); }
+  catch (e) { $('#voiceErr').textContent = msg(e) + info + ' | الخطأ: ' + (e && e.name) + (e && e.message ? ' - ' + e.message : ''); }
 });
 $('#vLeave').addEventListener('click', vStop);
 $('#vMute').addEventListener('click', () => {
