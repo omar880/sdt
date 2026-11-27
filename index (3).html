@@ -1,0 +1,483 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>اتحاد الجزائر الاشتراكي</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap">
+<style>
+:root{--bg:#0B1220;--card:#121C2F;--line:#22304A;--text:#E6EDF7;--muted:#9FB0C8;--accent:#4C8DF6;--accent-d:#0B1220;--danger:#F07178}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:'Cairo',system-ui,sans-serif;line-height:1.7}
+button,input,textarea,select{font:inherit;color:inherit}
+input,textarea,select{width:100%;background:#0E1728;border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-height:44px}
+textarea{resize:vertical}
+button{cursor:pointer;border:0;border-radius:8px;min-height:44px;padding:0 18px;font-weight:600;background:var(--accent);color:var(--accent-d)}
+button.ghost{background:transparent;border:1px solid var(--line);color:var(--text)}
+button.danger{background:transparent;border:1px solid var(--danger);color:var(--danger)}
+button:disabled{opacity:.5;cursor:default}
+.hidden{display:none!important}
+.wrap{max-width:900px;margin:0 auto;padding:0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px}
+.muted{color:var(--muted);font-size:14px}
+.err{color:var(--danger);min-height:24px;font-size:14px}
+#login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+#login .card{width:100%;max-width:420px;display:flex;flex-direction:column;gap:14px}
+h1{margin:0;font-size:28px;font-weight:800}
+h2{margin:0 0 12px;font-size:22px}
+header{border-bottom:1px solid var(--line);background:#0E1728}
+header .wrap{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding-top:14px;padding-bottom:14px}
+.brand{font-weight:800;font-size:20px;color:var(--accent)}
+.who{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.badge{font-size:12px;border:1px solid var(--accent);color:var(--accent);padding:1px 10px;border-radius:99px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0}
+nav button{background:transparent;border:1px solid var(--line);color:var(--text)}
+nav button.on{background:var(--accent);color:var(--accent-d);border-color:var(--accent)}
+.col{display:flex;flex-direction:column;gap:12px}
+#msgs{height:420px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:4px}
+.msg{background:#0E1728;border:1px solid var(--line);border-radius:10px;padding:8px 12px;max-width:85%;align-self:flex-start}
+.msg.mine{align-self:flex-end;border-color:var(--accent)}
+.msg .n{font-weight:600;font-size:13px;color:var(--accent)}
+.msg .t{font-size:11px;color:var(--muted)}
+.msg .b{white-space:pre-wrap;word-break:break-word}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row>input{flex:1 1 200px}
+.opt{position:relative;text-align:right;width:100%;background:#0E1728;border:1px solid var(--line);color:var(--text);overflow:hidden;display:flex;justify-content:space-between;gap:10px;align-items:center;padding:0 14px}
+.opt.mine{border-color:var(--accent)}
+.opt .bar{position:absolute;inset:0 auto 0 0;background:rgba(76,141,246,.22);z-index:0}
+.opt span{position:relative;z-index:1}
+.code{font-family:monospace;font-size:20px;direction:ltr;background:#0E1728;border:1px dashed var(--accent);border-radius:8px;padding:10px;word-break:break-all;text-align:center}
+.list-item{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding:10px 0}
+.list-item select{width:auto;min-width:110px}
+</style>
+</head>
+<body>
+
+<div id="login">
+  <div class="card">
+    <h1>اتحاد الجزائر الاشتراكي</h1>
+    <div class="muted">منطقة الأعضاء. أدخل رمز الدخول الذي أعطاك إياه قائد الحزب.</div>
+    <label for="code">رمز الدخول</label>
+    <input id="code" type="password" autocomplete="off" dir="ltr">
+    <button id="enter">دخول</button>
+    <div class="err" id="loginErr" role="alert"></div>
+  </div>
+</div>
+
+<div id="app" class="hidden">
+  <header>
+    <div class="wrap">
+      <div class="brand">اتحاد الجزائر الاشتراكي</div>
+      <div class="who"><span id="meName"></span><span class="badge" id="meRank"></span><button class="ghost" id="logout">خروج</button></div>
+    </div>
+  </header>
+  <main class="wrap">
+    <nav id="tabs">
+      <button data-t="chat" class="on">الشات</button>
+      <button data-t="ann">الإعلانات</button>
+      <button data-t="polls">التصويتات</button>
+      <button data-t="members">الأعضاء</button>
+      <button data-t="voice">الغرفة الصوتية</button>
+    </nav>
+
+    <section id="p-chat" class="card col">
+      <div id="msgs" aria-live="polite"></div>
+      <form id="sendForm" class="row">
+        <input id="msgIn" maxlength="500" placeholder="اكتب رسالة..." aria-label="الرسالة" autocomplete="off">
+        <button type="submit">إرسال</button>
+      </form>
+      <div class="err" id="chatErr" role="alert"></div>
+    </section>
+
+    <section id="p-ann" class="card col hidden">
+      <h2>إعلانات القيادة</h2>
+      <form id="annForm" class="col staff hidden">
+        <input id="annTitle" maxlength="120" placeholder="عنوان الإعلان" aria-label="عنوان الإعلان">
+        <textarea id="annBody" rows="3" maxlength="2000" placeholder="نص الإعلان" aria-label="نص الإعلان"></textarea>
+        <div><button type="submit">نشر الإعلان</button></div>
+      </form>
+      <div class="err" id="annErr" role="alert"></div>
+      <div id="annList" class="col"></div>
+    </section>
+
+    <section id="p-polls" class="card col hidden">
+      <h2>التصويتات الداخلية</h2>
+      <form id="pollForm" class="col staff hidden">
+        <input id="pollQ" maxlength="200" placeholder="السؤال" aria-label="سؤال التصويت">
+        <textarea id="pollO" rows="3" placeholder="الخيارات، خيار في كل سطر (من 2 إلى 8)" aria-label="خيارات التصويت"></textarea>
+        <div><button type="submit">إنشاء تصويت</button></div>
+      </form>
+      <div class="err" id="pollErr" role="alert"></div>
+      <div id="pollList" class="col"></div>
+    </section>
+
+    <section id="p-members" class="card col hidden">
+      <h2>أعضاء الحزب</h2>
+      <form id="addForm" class="col leader hidden">
+        <div class="row">
+          <input id="addName" maxlength="40" placeholder="اسم العضو الجديد (اسمه في اللعبة)" aria-label="اسم العضو الجديد">
+          <select id="addRank" aria-label="رتبة العضو الجديد" style="max-width:140px">
+            <option value="member">عضو</option>
+            <option value="council">مجلس</option>
+            <option value="leader">قائد</option>
+          </select>
+          <button type="submit">إضافة وإنشاء رمز</button>
+        </div>
+        <div id="newCode" class="hidden col">
+          <div class="muted" id="newCodeFor"></div>
+          <div class="code" id="newCodeVal"></div>
+          <div class="muted">احفظ الرمز وأرسله للعضو بشكل خاص. لن يظهر مرة أخرى.</div>
+        </div>
+      </form>
+      <div class="err" id="memErr" role="alert"></div>
+      <div id="memList"></div>
+    </section>
+
+    <section id="p-voice" class="card col hidden">
+      <h2>الغرفة الصوتية</h2>
+      <div class="muted">غرفة صوتية مباشرة داخل الموقع نفسه، تمر إشاراتها عبر قاعدة بياناتك، ولأعضاء الحزب فقط. يتصل الأعضاء ببعضهم مباشرة، والأفضل ألا يزيد العدد عن 6 أشخاص تقريباً. يلزم الموقع https ليعمل الميكروفون.</div>
+      <div class="row">
+        <button id="vJoin">دخول الغرفة</button>
+        <button id="vMute" class="ghost hidden">كتم الميكروفون</button>
+        <button id="vLeave" class="danger hidden">مغادرة</button>
+      </div>
+      <div class="err" id="voiceErr" role="alert"></div>
+      <div id="vPeers"></div>
+      <div id="audios"></div>
+    </section>
+  </main>
+</div>
+
+<script>
+// ===== إعدادات Supabase =====
+const SB_URL = 'https://gcxptddsakdhwboevtcu.supabase.co';
+const SB_KEY = 'sb_publishable_4GPPLnxW9sqeo0TBbrT_qg_DiQDitaW';
+
+const RANKS = { leader: 'قائد', council: 'مجلس', member: 'عضو' };
+const ERRS = {
+  invalid_code: 'رمز غير صحيح.',
+  forbidden: 'لا تملك صلاحية هذا الإجراء.',
+  rate_limited: 'أرسلت رسائل كثيرة، انتظر قليلاً.',
+  empty_message: 'الرسالة فارغة.',
+  bad_options: 'يجب أن يكون عدد الخيارات من 2 إلى 8.',
+  poll_closed: 'هذا التصويت مغلق.',
+  cannot_change_self: 'لا يمكنك تنفيذ هذا على حسابك.'
+};
+
+const $ = (s) => document.querySelector(s);
+function h(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  for (const k in props || {}) {
+    if (k === 'class') e.className = props[k];
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), props[k]);
+    else e.setAttribute(k, props[k]);
+  }
+  for (const c of kids.flat()) { if (c == null) continue; e.append(c.nodeType ? c : document.createTextNode(c)); }
+  return e;
+}
+async function rpc(fn, args) {
+  const r = await fetch(SB_URL + '/rest/v1/rpc/' + fn, {
+    method: 'POST',
+    headers: { apikey: SB_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify(args)
+  });
+  let t = null;
+  try { t = await r.json(); } catch (e) {}
+  if (!r.ok) throw new Error((t && t.message) || 'error');
+  return t;
+}
+function msg(e) {
+  if (e && e.name === 'NotAllowedError') return 'لم تسمح للمتصفح باستخدام الميكروفون.';
+  if (e && e.name === 'NotFoundError') return 'لم يتم العثور على ميكروفون.';
+  const m = String((e && e.message) || e);
+  if (m.includes('voice_unsupported')) return 'متصفحك لا يدعم الصوت المباشر.';
+  for (const k in ERRS) if (m.includes(k)) return ERRS[k];
+  if (m.includes('duplicate')) return 'هذا الاسم مستخدم من قبل.';
+  if (m.includes('Failed to fetch')) return 'تعذّر الاتصال بالخادم.';
+  return 'حدث خطأ، حاول مرة أخرى.';
+}
+function store(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
+function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function fmt(d) { try { return new Date(d).toLocaleString('ar-DZ', { dateStyle: 'short', timeStyle: 'short' }); } catch (e) { return ''; } }
+
+let code = null, me = null, tab = 'chat', lastId = 0, tick = 0, timer = null;
+const isStaff = () => me && (me.rank === 'leader' || me.rank === 'council');
+const isLeader = () => me && me.rank === 'leader';
+
+async function enter(c) {
+  $('#loginErr').textContent = '';
+  try {
+    me = await rpc('login', { p_code: c });
+    code = c; store('asu_code', c);
+    $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
+    $('#meName').textContent = me.name; $('#meRank').textContent = RANKS[me.rank];
+    document.querySelectorAll('.staff').forEach((e) => e.classList.toggle('hidden', !isStaff()));
+    document.querySelectorAll('.leader').forEach((e) => e.classList.toggle('hidden', !isLeader()));
+    lastId = 0; $('#msgs').textContent = '';
+    show('chat');
+    clearInterval(timer); timer = setInterval(() => { tick++; refresh(false); }, 3000);
+  } catch (e) {
+    store('asu_code', null);
+    $('#loginErr').textContent = msg(e);
+  }
+}
+function logout() {
+  vStop(); clearInterval(timer); code = null; me = null; store('asu_code', null);
+  $('#app').classList.add('hidden'); $('#login').classList.remove('hidden'); $('#code').value = '';
+}
+function show(t) {
+  tab = t;
+  document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === t));
+  ['chat', 'ann', 'polls', 'members', 'voice'].forEach((x) => $('#p-' + x).classList.toggle('hidden', x !== t));
+  refresh(true);
+}
+function refresh(force) {
+  if (!code) return;
+  if (tab === 'chat') return loadChat();
+  if (force || tick % 4 === 0) {
+    if (tab === 'ann') loadAnn(); else if (tab === 'polls') loadPolls(); else if (tab === 'members') loadMembers();
+  }
+}
+async function guard(fn, errSel) {
+  try { $(errSel).textContent = ''; await fn(); }
+  catch (e) { $(errSel).textContent = msg(e); if (String(e.message).includes('invalid_code')) logout(); }
+}
+
+// ===== الشات =====
+async function loadChat() {
+  try {
+    const rows = await rpc('get_messages', { p_code: code, p_after: lastId });
+    if (!rows.length) return;
+    const box = $('#msgs');
+    const near = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+    rows.forEach((m) => {
+      lastId = Math.max(lastId, m.id);
+      box.append(h('div', { class: 'msg' + (m.name === me.name ? ' mine' : '') },
+        h('div', { class: 'n' }, m.name + ' · ' + RANKS[m.rank]),
+        h('div', { class: 'b' }, m.body),
+        h('div', { class: 't' }, fmt(m.created_at))));
+    });
+    if (near || lastId === rows[rows.length - 1].id) box.scrollTop = box.scrollHeight;
+  } catch (e) { if (String(e.message).includes('invalid_code')) logout(); }
+}
+$('#sendForm').addEventListener('submit', (ev) => {
+  ev.preventDefault();
+  const v = $('#msgIn').value.trim();
+  if (!v) return;
+  guard(async () => { await rpc('send_message', { p_code: code, p_body: v }); $('#msgIn').value = ''; await loadChat(); }, '#chatErr');
+});
+
+// ===== الإعلانات =====
+async function loadAnn() {
+  try {
+    const rows = await rpc('get_announcements', { p_code: code });
+    const box = $('#annList'); box.textContent = '';
+    if (!rows.length) box.append(h('div', { class: 'muted' }, 'لا توجد إعلانات بعد.'));
+    rows.forEach((a) => box.append(h('div', { class: 'list-item col' },
+      h('div', { class: 'row', style: 'justify-content:space-between;width:100%' },
+        h('strong', {}, a.title),
+        isStaff() ? h('button', { class: 'danger', onclick: () => guard(async () => { await rpc('delete_announcement', { p_code: code, p_id: a.id }); loadAnn(); }, '#annErr') }, 'حذف') : null),
+      h('div', { style: 'white-space:pre-wrap;word-break:break-word' }, a.body),
+      h('div', { class: 'muted' }, a.name + ' · ' + fmt(a.created_at)))));
+  } catch (e) { if (String(e.message).includes('invalid_code')) logout(); }
+}
+$('#annForm').addEventListener('submit', (ev) => {
+  ev.preventDefault();
+  guard(async () => {
+    await rpc('post_announcement', { p_code: code, p_title: $('#annTitle').value, p_body: $('#annBody').value });
+    $('#annTitle').value = ''; $('#annBody').value = ''; await loadAnn();
+  }, '#annErr');
+});
+
+// ===== التصويتات =====
+async function loadPolls() {
+  try {
+    const rows = await rpc('get_polls', { p_code: code });
+    const box = $('#pollList'); box.textContent = '';
+    if (!rows.length) box.append(h('div', { class: 'muted' }, 'لا توجد تصويتات بعد.'));
+    rows.forEach((p) => {
+      const total = p.options.reduce((s, o) => s + o.votes, 0);
+      box.append(h('div', { class: 'list-item col' },
+        h('div', { class: 'row', style: 'justify-content:space-between;width:100%' },
+          h('strong', {}, p.question + (p.is_open ? '' : ' (مغلق)')),
+          isStaff() && p.is_open ? h('button', { class: 'ghost', onclick: () => guard(async () => { await rpc('close_poll', { p_code: code, p_poll_id: p.id }); loadPolls(); }, '#pollErr') }, 'إغلاق التصويت') : null),
+        p.options.map((o) => h('button', {
+          class: 'opt' + (p.my_vote === o.id ? ' mine' : ''), disabled: p.is_open ? null : 'disabled',
+          onclick: () => guard(async () => { await rpc('vote', { p_code: code, p_poll_id: p.id, p_option_id: o.id }); loadPolls(); }, '#pollErr')
+        }, h('div', { class: 'bar', style: 'width:' + (total ? Math.round(o.votes * 100 / total) : 0) + '%' }), h('span', {}, o.label), h('span', {}, o.votes + ' صوت'))),
+        h('div', { class: 'muted' }, 'مجموع الأصوات: ' + total)));
+    });
+  } catch (e) { if (String(e.message).includes('invalid_code')) logout(); }
+}
+$('#pollForm').addEventListener('submit', (ev) => {
+  ev.preventDefault();
+  guard(async () => {
+    const opts = $('#pollO').value.split('\n').map((s) => s.trim()).filter(Boolean);
+    await rpc('create_poll', { p_code: code, p_question: $('#pollQ').value, p_options: opts });
+    $('#pollQ').value = ''; $('#pollO').value = ''; await loadPolls();
+  }, '#pollErr');
+});
+
+// ===== الأعضاء =====
+function showCode(name, c) {
+  $('#newCode').classList.remove('hidden');
+  $('#newCodeFor').textContent = 'رمز دخول ' + name + ':';
+  $('#newCodeVal').textContent = c;
+}
+async function loadMembers() {
+  try {
+    const rows = await rpc('get_members', { p_code: code });
+    const box = $('#memList'); box.textContent = '';
+    rows.forEach((m) => {
+      const mine = m.name === me.name;
+      const tools = isLeader() && !mine ? [
+        (() => {
+          const s = h('select', { 'aria-label': 'رتبة ' + m.name },
+            Object.keys(RANKS).map((k) => h('option', { value: k }, RANKS[k])));
+          s.value = m.rank;
+          s.addEventListener('change', () => guard(async () => { await rpc('set_rank', { p_code: code, p_member_id: m.id, p_rank: s.value }); loadMembers(); }, '#memErr'));
+          return s;
+        })(),
+        h('button', { class: 'ghost', onclick: () => guard(async () => { const c = await rpc('reset_code', { p_code: code, p_member_id: m.id }); showCode(m.name, c); }, '#memErr') }, 'رمز جديد'),
+        h('button', { class: 'danger', onclick: () => { if (confirm('حذف ' + m.name + ' من الحزب؟')) guard(async () => { await rpc('remove_member', { p_code: code, p_member_id: m.id }); loadMembers(); }, '#memErr'); } }, 'حذف')
+      ] : null;
+      box.append(h('div', { class: 'list-item' },
+        h('div', {}, h('strong', {}, m.name), ' ', h('span', { class: 'badge' }, RANKS[m.rank])),
+        h('div', { class: 'row' }, tools)));
+    });
+  } catch (e) { if (String(e.message).includes('invalid_code')) logout(); }
+}
+$('#addForm').addEventListener('submit', (ev) => {
+  ev.preventDefault();
+  guard(async () => {
+    const r = await rpc('add_member', { p_code: code, p_name: $('#addName').value, p_rank: $('#addRank').value });
+    showCode(r.name, r.code); $('#addName').value = ''; await loadMembers();
+  }, '#memErr');
+});
+
+// ===== الغرفة الصوتية (WebRTC، والإشارات عبر قاعدة بياناتك) =====
+const ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
+const V = { on: false, stream: null, pcs: {}, names: {}, myId: null, last: 0, tSync: null, tSig: null, muted: false };
+
+function vsig(to, kind, payload) {
+  return rpc('voice_send', { p_code: code, p_to: to, p_kind: kind, p_payload: payload }).catch(() => {});
+}
+function vPc(id) {
+  if (V.pcs[id]) return V.pcs[id];
+  const pc = new RTCPeerConnection(ICE);
+  pc._q = [];
+  V.stream.getTracks().forEach((t) => pc.addTrack(t, V.stream));
+  pc.onicecandidate = (e) => { if (e.candidate) vsig(id, 'ice', JSON.stringify(e.candidate)); };
+  pc.ontrack = (e) => {
+    let a = document.getElementById('au-' + id);
+    if (!a) { a = h('audio', { id: 'au-' + id, autoplay: '' }); $('#audios').append(a); }
+    a.srcObject = e.streams[0];
+    a.play().catch(() => {});
+  };
+  pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed') vDrop(id); vRender(); };
+  V.pcs[id] = pc;
+  return pc;
+}
+function vDrop(id) {
+  const pc = V.pcs[id];
+  if (pc) { try { pc.close(); } catch (e) {} delete V.pcs[id]; }
+  const a = document.getElementById('au-' + id);
+  if (a) a.remove();
+}
+async function vFlush(pc) {
+  while (pc._q.length) { try { await pc.addIceCandidate(JSON.parse(pc._q.shift())); } catch (e) {} }
+}
+async function vSync(first) {
+  const r = await rpc(first ? 'voice_join' : 'voice_sync', { p_code: code });
+  V.myId = r.me; V.names = {};
+  r.peers.forEach((p) => { V.names[p.id] = p.name; });
+  Object.keys(V.pcs).forEach((id) => { if (!V.names[id]) vDrop(id); });
+  for (const p of r.peers) {
+    if (V.myId < p.id && !V.pcs[p.id]) {
+      const pc = vPc(p.id);
+      const off = await pc.createOffer();
+      await pc.setLocalDescription(off);
+      vsig(p.id, 'offer', JSON.stringify(pc.localDescription));
+    }
+  }
+  vRender();
+}
+async function vPoll() {
+  const sigs = await rpc('voice_poll', { p_code: code, p_after: V.last });
+  for (const s of sigs) {
+    V.last = Math.max(V.last, s.id);
+    try {
+      if (s.kind === 'offer') {
+        if (V.pcs[s.from_id] && V.pcs[s.from_id].remoteDescription) vDrop(s.from_id);
+        const pc = vPc(s.from_id);
+        await pc.setRemoteDescription(JSON.parse(s.payload));
+        await vFlush(pc);
+        const ans = await pc.createAnswer();
+        await pc.setLocalDescription(ans);
+        vsig(s.from_id, 'answer', JSON.stringify(pc.localDescription));
+      } else if (s.kind === 'answer') {
+        const pc = V.pcs[s.from_id];
+        if (pc && !pc.remoteDescription) { await pc.setRemoteDescription(JSON.parse(s.payload)); await vFlush(pc); }
+      } else if (s.kind === 'ice') {
+        const pc = vPc(s.from_id);
+        if (pc.remoteDescription) { try { await pc.addIceCandidate(JSON.parse(s.payload)); } catch (e) {} }
+        else pc._q.push(s.payload);
+      }
+    } catch (e) {}
+  }
+}
+async function vStart() {
+  if (!navigator.mediaDevices || !window.RTCPeerConnection) throw new Error('voice_unsupported');
+  V.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+  V.on = true; V.last = 0; V.muted = false;
+  await vSync(true);
+  V.tSync = setInterval(() => vSync(false).catch(() => {}), 4000);
+  V.tSig = setInterval(() => vPoll().catch(() => {}), 1000);
+  vRender();
+}
+function vStop() {
+  clearInterval(V.tSync); clearInterval(V.tSig);
+  Object.keys(V.pcs).forEach(vDrop);
+  if (V.stream) V.stream.getTracks().forEach((t) => t.stop());
+  if (V.on && code) rpc('voice_leave', { p_code: code }).catch(() => {});
+  V.on = false; V.stream = null; V.names = {};
+  vRender();
+}
+function vRender() {
+  $('#vJoin').classList.toggle('hidden', V.on);
+  $('#vLeave').classList.toggle('hidden', !V.on);
+  $('#vMute').classList.toggle('hidden', !V.on);
+  $('#vMute').textContent = V.muted ? 'تشغيل الميكروفون' : 'كتم الميكروفون';
+  const box = $('#vPeers'); box.textContent = '';
+  if (!V.on || !me) return;
+  box.append(h('div', { class: 'list-item' }, h('strong', {}, me.name + ' (أنت)'), h('span', { class: 'badge' }, V.muted ? 'مكتوم' : 'متصل')));
+  Object.keys(V.names).forEach((id) => {
+    const pc = V.pcs[id];
+    const st = pc ? pc.connectionState : 'new';
+    const label = st === 'connected' ? 'متصل' : st === 'failed' ? 'فشل الاتصال' : 'جارٍ الاتصال';
+    box.append(h('div', { class: 'list-item' }, h('strong', {}, V.names[id]), h('span', { class: 'badge' }, label)));
+  });
+}
+$('#vJoin').addEventListener('click', () => guard(vStart, '#voiceErr'));
+$('#vLeave').addEventListener('click', vStop);
+$('#vMute').addEventListener('click', () => {
+  V.muted = !V.muted;
+  if (V.stream) V.stream.getAudioTracks().forEach((t) => { t.enabled = !V.muted; });
+  vRender();
+});
+window.addEventListener('pagehide', () => {
+  if (V.on && code) {
+    try { fetch(SB_URL + '/rest/v1/rpc/voice_leave', { method: 'POST', keepalive: true, headers: { apikey: SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_code: code }) }); } catch (e) {}
+  }
+});
+
+// ===== ربط الواجهة =====
+$('#enter').addEventListener('click', () => { const c = $('#code').value.trim(); if (c) enter(c); });
+$('#code').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#enter').click(); });
+$('#logout').addEventListener('click', logout);
+document.querySelectorAll('#tabs button').forEach((b) => b.addEventListener('click', () => show(b.dataset.t)));
+const saved = load('asu_code');
+if (saved) enter(saved);
+</script>
+</body>
+</html>
