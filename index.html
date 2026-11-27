@@ -187,7 +187,7 @@ async function rpc(fn, args) {
   return t;
 }
 function msg(e) {
-  if (e && e.name === 'NotAllowedError') return 'لم تسمح للمتصفح باستخدام الميكروفون.';
+  if (e && e.name === 'NotAllowedError') return 'لم يُسمح بالميكروفون. اضغط «سماح» عند ظهور الطلب. وإن لم يظهر، افتح إعدادات الموقع (القفل بجانب العنوان) وفعّل الميكروفون.';
   if (e && e.name === 'NotFoundError') return 'لم يتم العثور على ميكروفون.';
   const m = String((e && e.message) || e);
   if (m.includes('voice_unsupported')) return 'متصفحك لا يدعم الصوت المباشر.';
@@ -458,7 +458,27 @@ function vRender() {
     box.append(h('div', { class: 'list-item' }, h('strong', {}, V.names[id]), h('span', { class: 'badge' }, label)));
   });
 }
-$('#vJoin').addEventListener('click', () => guard(vStart, '#voiceErr'));
+async function vDiagnose() {
+  if (!window.isSecureContext) return 'الموقع ليس على رابط https، والمتصفح يمنع الميكروفون. انشره على Netlify أو Vercel أو GitHub Pages.';
+  if (window.top !== window.self) return 'الموقع مفتوح داخل إطار (iframe) وهذا يمنع الميكروفون. افتح الرابط مباشرة في المتصفح.';
+  const ua = navigator.userAgent || '';
+  if (/FBAN|FBAV|Instagram|Line\/|MicroMessenger|TikTok|Snapchat|Telegram|; wv\)/i.test(ua)) {
+    return 'أنت تفتح الموقع داخل متصفح تطبيق (تيليجرام أو فيسبوك أو غيره) وهو يمنع الميكروفون. افتح قائمة التطبيق واختر «فتح في المتصفح» (Chrome أو Safari).';
+  }
+  try {
+    if (navigator.permissions) {
+      const st = await navigator.permissions.query({ name: 'microphone' });
+      if (st.state === 'denied') return 'الميكروفون محظور لهذا الموقع. اضغط أيقونة القفل بجانب العنوان، ثم الميكروفون، ثم «سماح»، وحدّث الصفحة.';
+    }
+  } catch (e) {}
+  return '';
+}
+$('#vJoin').addEventListener('click', async () => {
+  $('#voiceErr').textContent = '';
+  const d = await vDiagnose();
+  if (d) { $('#voiceErr').textContent = d; return; }
+  guard(vStart, '#voiceErr');
+});
 $('#vLeave').addEventListener('click', vStop);
 $('#vMute').addEventListener('click', () => {
   V.muted = !V.muted;
